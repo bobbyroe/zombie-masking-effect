@@ -129,3 +129,11 @@ function animate() {
   postProcessing.render();
   controls.update();
 }
+
+// add a "hit" quad
+// create a mask from rapier physics balls chasing mouse
+// have the cube follow the mouse
+
+// composite the 'mask' layer pass too
+
+// load 3 env maps 
