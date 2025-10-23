@@ -1,8 +1,6 @@
 import * as THREE from 'three';
-import { color, pass, positionWorld, screenUV, texture, time } from 'three/tsl';
+import { color, pass, screenUV, texture } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-let camera, postProcessing, renderer, renderTarget;
-let box, torus, torusKnot, icoSphere, textureScene;
 
 // background
 let bgColor = screenUV.y.mix(color(0x000000), color(0x004488));
@@ -14,30 +12,40 @@ const baseScene = new THREE.Scene();
 baseScene.backgroundNode = bgColor.mul(bgVignette.mul(color(0xa78ff6).mul(bgIntensity)));
 
 const maskScene1 = new THREE.Scene();
-box = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4));
+const box = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4));
 maskScene1.add(box);
 
-textureScene = new THREE.Scene();
+const textureScene = new THREE.Scene();
 bgColor = screenUV.y.mix(color(0x000000), color(0x884400));
-textureScene.backgroundNode = bgColor.mul(bgVignette.mul(color(0xa78ff6).mul(bgIntensity)));
+textureScene.backgroundNode = baseScene.backgroundNode.sub(0.01);
 const icoGeo = new THREE.IcosahedronGeometry(1, 0);
-const icoMat = new THREE.MeshBasicMaterial({
+const wireMat = new THREE.MeshBasicMaterial({
   color: 0xff0000,
   wireframe: true,
 });
-icoSphere = new THREE.Mesh(icoGeo, icoMat);
+const wireSphere = new THREE.Mesh(icoGeo, wireMat);
+textureScene.add(wireSphere);
+
+const pbrMat = new THREE.MeshStandardMaterial({
+  color: 0x884400,
+  // metalness: 1.0,
+  roughness: 0.0,
+});
+const pbrSphere = new THREE.Mesh(icoGeo, pbrMat);
+baseScene.add(pbrSphere);
+
 
 const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
-textureScene.add(hemisphereLight);
-textureScene.add(icoSphere);
+baseScene.add(hemisphereLight);
 
-camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 1, 1000);
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 1, 1000);
 camera.position.z = 10;
 
 // renderer
 const w = window.innerWidth;
 const h = window.innerHeight;
-renderer = new THREE.WebGPURenderer();
+const renderer = new THREE.WebGPURenderer();
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(w, h);
 renderer.setAnimationLoop(animate);
@@ -46,7 +54,7 @@ document.body.appendChild(renderer.domElement);
 window.addEventListener('resize', onWindowResize);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-renderTarget = new THREE.RenderTarget(w, h);
+const renderTarget = new THREE.RenderTarget(w, h);
 
 // post processing
 const base = pass(baseScene, camera);
@@ -54,11 +62,9 @@ const sceneMask1 = pass(maskScene1, camera).a;
 
 let compose = base;
 compose = sceneMask1.mix(compose, texture(renderTarget.texture));
-postProcessing = new THREE.PostProcessing(renderer);
+const postProcessing = new THREE.PostProcessing(renderer);
 postProcessing.outputNode = compose;
 
-
-//
 // Mouse Interactivity
 const raycaster = new THREE.Raycaster();
 const pointerPos = new THREE.Vector2(0, 0);
@@ -100,7 +106,7 @@ function handleRaycast() {
     mousePos.copy(intersects[0].point);
   }
 }
-//
+
 function animate() {
   handleRaycast();
   const time = performance.now() * 0.001 + 6000;
@@ -110,9 +116,10 @@ function animate() {
   box.rotation.x = time;
   box.rotation.y = time / 2;
 
-  icoSphere.rotation.x = time / 2;
-  icoSphere.rotation.y = time / 3;
-  icoSphere.rotation.z = time / 4;
+  wireSphere.rotation.x = time / 2;
+  wireSphere.rotation.y = time / 3;
+  wireSphere.rotation.z = time / 4;
+  pbrSphere.rotation.copy(wireSphere.rotation);
 
   renderer.setRenderTarget(renderTarget);
   renderer.render(textureScene, camera);
