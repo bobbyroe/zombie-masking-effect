@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { color, pass, screenUV, texture } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import RAPIER from 'rapier';
 import { getBody, getMouseBall } from './getBodies.js';
 // renderer
@@ -11,7 +12,7 @@ camera.position.z = 20;
 const renderer = new THREE.WebGPURenderer();
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(w, h);
-renderer.setAnimationLoop(animate);
+renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -26,32 +27,73 @@ const baseScene = new THREE.Scene();
 baseScene.backgroundNode = bgColor.mul(bgVignette.mul(color(0xa78ff6).mul(bgIntensity)));
 
 const maskScene1 = new THREE.Scene();
-// const box = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4));
-// maskScene1.add(box);
-
 const textureScene = new THREE.Scene();
 bgColor = screenUV.y.mix(color(0x000000), color(0x884400));
 textureScene.backgroundNode = baseScene.backgroundNode.sub(0.01); // slightly darker
-const icoGeo = new THREE.IcosahedronGeometry(1, 0);
-const wireMat = new THREE.MeshBasicMaterial({
-  color: 0xff0000,
-  wireframe: true,
-});
-const wireSphere = new THREE.Mesh(icoGeo, wireMat);
-baseScene.add(wireSphere);
 
-const pbrMat = new THREE.MeshStandardMaterial({
-  color: 0x884400,
-  // metalness: 1.0,
-  roughness: 0.0,
-});
-const pbrSphere = new THREE.Mesh(icoGeo, pbrMat);
-textureScene.add(pbrSphere);
+const fbxLoader = new FBXLoader();
 
-const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x000000, 2);
-textureScene.add(hemisphereLight);
+const bot = await fbxLoader.loadAsync('./assets/bot.fbx');
+bot.scale.setScalar(0.045);
+bot.position.set(0, -2, 0);
+bot.traverse((c) => { if (c.isMesh) { c.castShadow = true; } });
+baseScene.add(bot);
+
+
+const zombie = await fbxLoader.loadAsync('./assets/zombie.fbx');
+zombie.scale.setScalar(0.04);
+zombie.position.set(0, -2, 0);
+zombie.traverse((c) => { if (c.isMesh) { c.castShadow = true; } });
+textureScene.add(zombie);
 
 //
+const animations = [];
+const dancingFbxs = [
+  "Bboy Hip Hop Move",
+  "Breakdance Freeze Var 2",
+  "Breakdance Ready",
+  "Dancing",
+  "Hip Hop Dancing",
+  "Hip Hop Dancing2",
+  "Robot Hip Hop Dance",
+  "Rumba Dancing",
+  "Swing Dancing",
+];
+const apath = "./assets/dancing/";
+dancingFbxs.forEach((name) => {
+  fbxLoader.load(`${apath}${name}.fbx`, (fbx) => {
+    let anim = fbx.animations[0];
+    anim.name = name;
+    animations.push(anim);
+  });
+});
+
+// add a ground plane
+const groundGeometry = new THREE.PlaneGeometry(20, 20, 20, 20);
+const groundMaterial = new THREE.ShadowMaterial({ opacity: 0.6 });
+// const groundMaterial = new THREE.MeshBasicMaterial({ wireframe: true });
+const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -2;
+ground.receiveShadow = true;
+baseScene.add(ground);
+
+const ground2 = ground.clone();
+textureScene.add(ground2);
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 1);
+keyLight.castShadow = true;
+keyLight.position.set(1, 1, 1);
+baseScene.add(keyLight);
+
+const keyLightClone = keyLight.clone();
+textureScene.add(keyLightClone);
+
+// const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x000000, 2);
+// baseScene.add(hemisphereLight);
+// const otherHemiLight = new THREE.HemisphereLight(0xffffff, 0x000000, 2);
+// textureScene.add(otherHemiLight);
+
 await RAPIER.init();
 const gravity = { x: 0.0, y: 0, z: 0.0 };
 const world = new RAPIER.World(gravity);
@@ -128,15 +170,6 @@ function animate() {
   mouseBall.userData.update(mousePos);
 
   const time = performance.now() * 0.001 + 6000;
-  // box.position.add(mousePos.clone().sub(box.position).multiplyScalar(0.065) );
-
-  // box.rotation.x = time;
-  // box.rotation.y = time / 2;
-
-  wireSphere.rotation.x = time / 2;
-  wireSphere.rotation.y = time / 3;
-  wireSphere.rotation.z = time / 4;
-  pbrSphere.rotation.copy(wireSphere.rotation);
 
   renderer.setRenderTarget(renderTarget);
   renderer.render(textureScene, camera);
@@ -145,6 +178,7 @@ function animate() {
   postProcessing.render();
   controls.update();
 }
+renderer.setAnimationLoop(animate);
 
 window.addEventListener('resize', onWindowResize);
 function onWindowResize() {
