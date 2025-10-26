@@ -22,14 +22,6 @@ function getBody(RAPIER, world) {
   });
   const mesh = new THREE.Mesh(geometry, material);
 
-  // const wireMat = new THREE.MeshBasicMaterial({
-  //   color: 0x990000,
-  //   wireframe: true
-  // });
-  // const wireMesh = new THREE.Mesh(geometry, wireMat);
-  // wireMesh.scale.setScalar(1.001);
-  // mesh.add(wireMesh);
-
   function update(mousePos) {
     rigid.resetForces(true);
     let { x, y, z } = rigid.translation();
@@ -49,9 +41,7 @@ function getMouseBall(RAPIER, world) {
     color: 0xffffff,
     emissive: 0xffffff,
   });
-  // const mouseLight = new THREE.PointLight(0xffffff, 1);
   const mouseMesh = new THREE.Mesh(geometry, material);
-  // mouseMesh.add(mouseLight);
   // RIGID BODY
   let bodyDesc = RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 0, 0)
   let mouseRigid = world.createRigidBody(bodyDesc);
