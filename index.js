@@ -243,3 +243,8 @@ function onWindowResize() {
 
   renderer.setSize(width, height);
 }
+
+// try a chrome material for the bot
+
+// replace zombie with skeleton
+
