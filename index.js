@@ -31,23 +31,8 @@ const textureScene = new THREE.Scene();
 bgColor = screenUV.y.mix(color(0x000000), color(0x884400));
 textureScene.backgroundNode = baseScene.backgroundNode.sub(0.01); // slightly darker
 
+// animations
 const fbxLoader = new FBXLoader();
-
-const bot = await fbxLoader.loadAsync('./assets/bot.fbx');
-bot.scale.setScalar(0.045);
-bot.position.set(0, -2, 0);
-bot.traverse((c) => { if (c.isMesh) { c.castShadow = true; } });
-baseScene.add(bot);
-
-
-const zombie = await fbxLoader.loadAsync('./assets/zombie.fbx');
-zombie.scale.setScalar(0.04);
-zombie.position.set(0, -2, 0);
-zombie.traverse((c) => { if (c.isMesh) { c.castShadow = true; } });
-textureScene.add(zombie);
-
-//
-const animations = [];
 const dancingFbxs = [
   "Bboy Hip Hop Move",
   "Breakdance Freeze Var 2",
@@ -60,18 +45,74 @@ const dancingFbxs = [
   "Swing Dancing",
 ];
 const apath = "./assets/dancing/";
-dancingFbxs.forEach((name) => {
-  fbxLoader.load(`${apath}${name}.fbx`, (fbx) => {
+const animations = await Promise.all(
+  dancingFbxs.map(async (name) => {
+    let fbx = await fbxLoader.loadAsync(`${apath}${name}.fbx`);
     let anim = fbx.animations[0];
     anim.name = name;
-    animations.push(anim);
+    return anim;
+  })
+);
+
+const bot = await fbxLoader.loadAsync('./assets/bot.fbx');
+bot.scale.setScalar(0.045);
+bot.position.set(0, -2, 0);
+bot.traverse((c) => { if (c.isMesh) { c.castShadow = true; } });
+{
+  const mixer = new THREE.AnimationMixer(bot);
+  const actions = animations.map((anim) => {
+    return mixer.clipAction(anim);
   });
-});
+  let previousAction = null;
+  function playAnimationClip(index) {
+    const action = actions[index];
+    if (action !== previousAction) {
+      previousAction?.fadeOut(2);
+      action.reset();
+      action.fadeIn(2);
+      action.play();
+      previousAction = action;
+    }
+  }
+  function update(t) {
+    mixer.update(t); // animation speed
+  }
+  bot.userData = { mixer, update, playAnimationClip };
+}
+baseScene.add(bot);
+
+
+const zombie = await fbxLoader.loadAsync('./assets/zombie.fbx');
+zombie.scale.setScalar(0.04);
+zombie.position.set(0, -1.8, 0);
+zombie.traverse((c) => { if (c.isMesh) { c.castShadow = true; } });
+{
+  const mixer = new THREE.AnimationMixer(zombie);
+  const actions = animations.map((anim) => {
+    return mixer.clipAction(anim);
+  });
+  let previousAction = null;
+  function playAnimationClip(index) {
+    const action = actions[index];
+    if (action !== previousAction) {
+      previousAction?.fadeOut(2);
+      action.reset();
+      action.fadeIn(2);
+      action.play();
+      previousAction = action;
+    }
+  }
+  function update(t) {
+    mixer.update(t); // animation speed
+  }
+  zombie.userData = { mixer, update, playAnimationClip };
+}
+textureScene.add(zombie);
 
 // add a ground plane
 const groundGeometry = new THREE.PlaneGeometry(20, 20, 20, 20);
 const groundMaterial = new THREE.ShadowMaterial({ opacity: 0.6 });
-// const groundMaterial = new THREE.MeshBasicMaterial({ wireframe: true });
+// const groundMaterial = new THREE.MeshBasicMaterial({ wireframe: true }); // debug
 const ground = new THREE.Mesh(groundGeometry, groundMaterial);
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -2;
@@ -87,24 +128,25 @@ keyLight.position.set(1, 1, 1);
 baseScene.add(keyLight);
 
 const keyLightClone = keyLight.clone();
+keyLightClone.color = new THREE.Color(0xff0000);
+keyLightClone.intensity = 10;
 textureScene.add(keyLightClone);
 
-// const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x000000, 2);
-// baseScene.add(hemisphereLight);
-// const otherHemiLight = new THREE.HemisphereLight(0xffffff, 0x000000, 2);
-// textureScene.add(otherHemiLight);
+const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x000000, 2);
+baseScene.add(hemisphereLight);
+const otherHemiLight = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
+textureScene.add(otherHemiLight);
 
 await RAPIER.init();
 const gravity = { x: 0.0, y: 0, z: 0.0 };
 const world = new RAPIER.World(gravity);
 
-const numBodies = 80;
 const bodiesGroup = new THREE.Group();
 bodiesGroup.userData.update = () => {
   bodiesGroup.children.forEach((c) => c.userData.update(mousePos));
 };
 maskScene1.add(bodiesGroup);
-
+const numBodies = 120;
 for (let i = 0; i < numBodies; i++) {
   const body = getBody(RAPIER, world);
   bodiesGroup.add(body);
@@ -163,13 +205,17 @@ function handleRaycast() {
   }
 }
 
+const clock = new THREE.Clock();
+let nextTime = 2;
 function animate() {
+  const delta = clock.getDelta();
   handleRaycast();
   world.step();
   bodiesGroup.userData.update();
   mouseBall.userData.update(mousePos);
 
-  const time = performance.now() * 0.001 + 6000;
+  bot.userData.update(delta);
+  zombie.userData.update(delta);
 
   renderer.setRenderTarget(renderTarget);
   renderer.render(textureScene, camera);
@@ -177,6 +223,13 @@ function animate() {
 
   postProcessing.render();
   controls.update();
+
+  if (clock.getElapsedTime() > nextTime) {
+    let index = Math.floor(Math.random() * animations.length);
+    bot.userData.playAnimationClip(index);
+    zombie.userData.playAnimationClip(index);
+    nextTime += 4;
+  }
 }
 renderer.setAnimationLoop(animate);
 
@@ -189,13 +242,4 @@ function onWindowResize() {
   camera.updateProjectionMatrix();
 
   renderer.setSize(width, height);
-
 }
-
-// add a "hit" quad
-// create a mask from rapier physics balls chasing mouse
-// have the cube follow the mouse
-
-// composite the 'mask' layer pass too
-
-// load 3 env maps 
