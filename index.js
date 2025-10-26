@@ -53,13 +53,9 @@ const animations = await Promise.all(
   })
 );
 
-// Y-bot setup
-const bot = await fbxLoader.loadAsync('./assets/bot.fbx');
-bot.scale.setScalar(0.045);
-bot.position.set(0, -2, 0);
-bot.traverse((c) => { if (c.isMesh) { c.castShadow = true; } });
-{
-  const mixer = new THREE.AnimationMixer(bot);
+// character setup helper
+function setupAnimationFor(char) {
+  const mixer = new THREE.AnimationMixer(char);
   const actions = animations.map((anim) => {
     return mixer.clipAction(anim);
   });
@@ -77,8 +73,13 @@ bot.traverse((c) => { if (c.isMesh) { c.castShadow = true; } });
   function update(t) {
     mixer.update(t); // animation speed
   }
-  bot.userData = { mixer, update, playAnimationClip };
+  return { mixer, update, playAnimationClip };
 }
+const bot = await fbxLoader.loadAsync('./assets/bot.fbx');
+bot.scale.setScalar(0.045);
+bot.position.set(0, -2, 0);
+bot.traverse((c) => { if (c.isMesh) { c.castShadow = true; } });
+bot.userData = setupAnimationFor(bot);
 baseScene.add(bot);
 
 // Zombie setup
@@ -86,27 +87,7 @@ const zombie = await fbxLoader.loadAsync('./assets/zombie.fbx');
 zombie.scale.setScalar(0.04);
 zombie.position.set(0, -1.8, 0);
 zombie.traverse((c) => { if (c.isMesh) { c.castShadow = true; } });
-{
-  const mixer = new THREE.AnimationMixer(zombie);
-  const actions = animations.map((anim) => {
-    return mixer.clipAction(anim);
-  });
-  let previousAction = null;
-  function playAnimationClip(index) {
-    const action = actions[index];
-    if (action !== previousAction) {
-      previousAction?.fadeOut(2);
-      action.reset();
-      action.fadeIn(2);
-      action.play();
-      previousAction = action;
-    }
-  }
-  function update(t) {
-    mixer.update(t); // animation speed
-  }
-  zombie.userData = { mixer, update, playAnimationClip };
-}
+zombie.userData = setupAnimationFor(zombie);
 otherScene.add(zombie);
 
 // add a ground plane
