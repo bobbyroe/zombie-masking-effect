@@ -1,8 +1,8 @@
-# Three.js WebGPU Template
+# Zombie Dance Party: Three.js TSL Masking + Rapier Physics
 
 A simple JavaScript project using Three.js with WebGPU. Includes a torus knot with orbit controls and a background sprite layer.
 
-![image](./torus-knot.png)
+![image](./masking-shot.png)
 
 ## Features
 - **Three.js**: Uses the WebGPU renderer for better performance.
@@ -29,14 +29,6 @@ or fire up Live Server
 
 Then open `http://localhost:8080` (or the appropriate URL) in your browser.
 
-## File Structure
-```
-/
-├── index.html          # Main HTML file
-├── main.js             # Main JavaScript file (Three.js setup)
-├── libs/
-│   ├── getLayer.js     # Helper function for background sprites
-```
 
 ## Dependencies
 - [Three.js](https://threejs.org/) (WebGPU Renderer, Orbit Controls)
