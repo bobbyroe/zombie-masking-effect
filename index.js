@@ -27,10 +27,11 @@ baseScene.backgroundNode = bgColor.mul(bgVignette.mul(color(0xa78ff6).mul(bgInte
 
 const maskScene = new THREE.Scene();
 const otherScene = new THREE.Scene();
-bgColor = screenUV.y.mix(color(0x000000), color(0x884400));
-otherScene.backgroundNode = baseScene.backgroundNode.sub(0.01); // slightly darker
+bgColor = screenUV.y.mix(color(0x000000), color(0xff9900));
+otherScene.backgroundNode = bgColor.mul(bgVignette.mul(color(0xa78ff6).mul(bgIntensity)));
 
 // animations
+const texLoader = new THREE.TextureLoader();
 const fbxLoader = new FBXLoader();
 const dancingFbxs = [
   "Bboy Hip Hop Move",
@@ -75,10 +76,18 @@ function setupAnimationFor(char) {
   }
   return { mixer, update, playAnimationClip };
 }
+// Y-bot
+const matcap = texLoader.load('./assets/silver.jpg')
 const bot = await fbxLoader.loadAsync('./assets/bot.fbx');
 bot.scale.setScalar(0.045);
 bot.position.set(0, -2, 0);
-bot.traverse((c) => { if (c.isMesh) { c.castShadow = true; } });
+bot.traverse((c) => {
+  if (c.isMesh && c.material.name === "Alpha_Body_MAT") {
+    console.log(c.material);
+    c.material = new THREE.MeshMatcapMaterial({ matcap });
+    c.castShadow = true;
+  }
+});
 bot.userData = setupAnimationFor(bot);
 baseScene.add(bot);
 
@@ -135,15 +144,6 @@ for (let i = 0; i < numBodies; i++) {
   bodiesGroup.add(body);
 }
 
-// post processing
-const base = pass(baseScene, camera);
-const sceneMask = pass(maskScene, camera).a;
-
-const renderTarget = new THREE.RenderTarget(w, h);
-const compose = sceneMask.mix(base, texture(renderTarget.texture));
-const postProcessing = new THREE.PostProcessing(renderer);
-postProcessing.outputNode = compose;
-
 // Mouse Interactivity
 const mouseBall = getMouseBall(RAPIER, world);
 maskScene.add(mouseBall);
@@ -186,6 +186,15 @@ function handleRaycast() {
     mousePos.copy(intersects[0].point);
   }
 }
+
+// post processing
+const base = pass(baseScene, camera);
+const sceneMask = pass(maskScene, camera).a;
+
+const renderTarget = new THREE.RenderTarget(w, h); // for other scene
+const compose = sceneMask.mix(base, texture(renderTarget.texture));
+const postProcessing = new THREE.PostProcessing(renderer);
+postProcessing.outputNode = compose;
 
 const clock = new THREE.Clock();
 let nextTime = 2;
