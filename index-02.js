@@ -18,7 +18,6 @@ let bgColor = screenUV.y.mix(color(0x000000), color(0x004488));
 let bgVignette = screenUV.distance(.5).remapClamp(0.0, 0.6).oneMinus();
 let bgNode = bgColor.mul(bgVignette.mul(color(0xa78ff6)));
 
-// base scene, mask scene, other (zombie) scene
 const baseScene = new THREE.Scene();
 baseScene.backgroundNode = bgNode;
 

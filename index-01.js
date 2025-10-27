@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { color, pass, screenUV } from 'three/tsl';
+import { color, screenUV } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const w = window.innerWidth;

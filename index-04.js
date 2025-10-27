@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { color, pass, screenUV, texture } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+
 const w = window.innerWidth;
 const h = window.innerHeight;
 const camera = new THREE.PerspectiveCamera(50, w / h, 1, 1000);
@@ -16,11 +17,11 @@ controls.enableDamping = true;
 
 let bgColor = screenUV.y.mix(color(0x000000), color(0x004488));
 let bgVignette = screenUV.distance(.5).remapClamp(0.0, 0.6).oneMinus();
-let bgIntensity = 1;
+let bgNode = bgColor.mul(bgVignette.mul(color(0xa78ff6)));
 
 // base scene, mask scene, other (zombie) scene
 const baseScene = new THREE.Scene();
-baseScene.backgroundNode = bgColor.mul(bgVignette.mul(color(0xa78ff6).mul(bgIntensity)));
+baseScene.backgroundNode = bgNode;
 
 const otherScene = new THREE.Scene();
 bgColor = screenUV.y.mix(color(0x000000), color(0xff9900));
@@ -52,7 +53,7 @@ otherScene.add(zombie);
 // add a ground plane
 const groundGeometry = new THREE.PlaneGeometry(20, 20, 20, 20);
 const groundMaterial = new THREE.ShadowMaterial({ opacity: 0.6 });
-// const groundMaterial = new THREE.MeshBasicMaterial({ wireframe: true }); // debug
+// const debugMaterial = new THREE.MeshBasicMaterial({ wireframe: true });
 const ground = new THREE.Mesh(groundGeometry, groundMaterial);
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -2;

@@ -77,14 +77,13 @@ function setupAnimationFor(char) {
   return { mixer, update, playAnimationClip };
 }
 // Y-bot
-const matcap = texLoader.load('./assets/silver.jpg')
+const matcap = texLoader.load('./assets/silver.jpg');
 matcap.colorSpace = THREE.SRGBColorSpace;
 const bot = await fbxLoader.loadAsync('./assets/bot.fbx');
 bot.scale.setScalar(0.045);
 bot.position.set(0, -2, 0);
 bot.traverse((c) => {
   if (c.isMesh && c.material.name === "Alpha_Body_MAT") {
-    console.log(c.material);
     c.material = new THREE.MeshMatcapMaterial({ matcap });
     c.castShadow = true;
   }
@@ -103,7 +102,7 @@ otherScene.add(zombie);
 // add a ground plane
 const groundGeometry = new THREE.PlaneGeometry(20, 20, 20, 20);
 const groundMaterial = new THREE.ShadowMaterial({ opacity: 0.6 });
-// const groundMaterial = new THREE.MeshBasicMaterial({ wireframe: true }); // debug
+// const debugMaterial = new THREE.MeshBasicMaterial({ wireframe: true });
 const ground = new THREE.Mesh(groundGeometry, groundMaterial);
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -2;
@@ -235,6 +234,3 @@ function onWindowResize() {
 
   renderer.setSize(width, height);
 }
-
-// replace zombie with skeleton
-
