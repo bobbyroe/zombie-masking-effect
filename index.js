@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { color, pass, screenUV, texture } from 'three/tsl';
+import { color, pass, screenUV, texture, time } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
 import RAPIER from 'rapier';
@@ -19,16 +19,16 @@ controls.enableDamping = true;
 
 let bgColor = screenUV.y.mix(color(0x000000), color(0x004488));
 let bgVignette = screenUV.distance(.5).remapClamp(0.0, 0.6).oneMinus();
-let bgIntensity = 1;
+let bgNode = bgColor.mul(bgVignette.mul(color(0xa78ff6)));
 
 // base scene, mask scene, other (zombie) scene
 const baseScene = new THREE.Scene();
-baseScene.backgroundNode = bgColor.mul(bgVignette.mul(color(0xa78ff6).mul(bgIntensity)));
+baseScene.backgroundNode = bgNode;
 
 const maskScene = new THREE.Scene();
 const otherScene = new THREE.Scene();
-bgColor = screenUV.y.mix(color(0x000000), color(0xff9900));
-otherScene.backgroundNode = bgColor.mul(bgVignette.mul(color(0xa78ff6).mul(bgIntensity)));
+bgColor = screenUV.y.mix(color(0x000000), color(0xff9900)).mul(time.mul(5).sin());
+otherScene.backgroundNode = bgColor.mul(bgVignette.mul(color(0xa78ff6)));
 
 // animations
 const texLoader = new THREE.TextureLoader();
@@ -78,6 +78,7 @@ function setupAnimationFor(char) {
 }
 // Y-bot
 const matcap = texLoader.load('./assets/silver.jpg')
+matcap.colorSpace = THREE.SRGBColorSpace;
 const bot = await fbxLoader.loadAsync('./assets/bot.fbx');
 bot.scale.setScalar(0.045);
 bot.position.set(0, -2, 0);
@@ -234,8 +235,6 @@ function onWindowResize() {
 
   renderer.setSize(width, height);
 }
-
-// try a chrome material for the bot
 
 // replace zombie with skeleton
 
