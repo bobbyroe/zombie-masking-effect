@@ -4,6 +4,8 @@ Reveal the zombie world hiding behind your Three.js scene. ✨👻✨ In this Ha
 
 Please consider supporting me over on Patreon: patreon.com/RobotBobby
 
+[YouTube]:(https://youtu.be/v8yIcfBeZQQ)
+
 ![image](./masking-shot.png)
 
 ## Features
