@@ -28,7 +28,7 @@ baseScene.backgroundNode = bgNode;
 const maskScene = new THREE.Scene();
 const otherScene = new THREE.Scene();
 bgColor = screenUV.y.mix(color(0x000000), color(0xff9900));
-otherScene.backgroundNode = bgColor.mul(bgVignette.mul(color(0xa78ff6).mul(bgIntensity)));
+otherScene.backgroundNode = bgColor.mul(bgVignette.mul(color(0xa78ff6)));
 
 // Y-bot
 const texLoader = new THREE.TextureLoader();
