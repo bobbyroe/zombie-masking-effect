@@ -84,7 +84,8 @@ bot.scale.setScalar(0.045);
 bot.position.set(0, -2, 0);
 bot.traverse((c) => {
   if (c.isMesh && c.material.name === "Alpha_Body_MAT") {
-    c.material = new THREE.MeshMatcapMaterial({ matcap });
+    // c.material = new THREE.MeshMatcapMaterial({ matcap });
+    c.material = new THREE.MeshLambertMaterial({ wireframe: true, color: 0x00ff00 });
     c.castShadow = true;
   }
 });
@@ -212,7 +213,7 @@ function animate() {
   renderer.render(otherScene, camera);
   renderer.setRenderTarget(null);
 
-  postProcessing.render();
+  renderer.render(baseScene, camera);
   controls.update();
 
   if (clock.getElapsedTime() > nextTime) {

@@ -1,6 +1,8 @@
 # Zombie Dance Party: Three.js TSL Masking + Rapier Physics
 
-A simple JavaScript project using Three.js with WebGPU. Includes a torus knot with orbit controls and a background sprite layer.
+Reveal the zombie world hiding behind your Three.js scene. ✨👻✨ In this Halloween build, we hook up WebGPU + TSL compositing + Rapier physics to make a mouse / physics-driven mask that peels back your base scene and shows a dancing zombie party underneath. You’ll set up 3 scenes, render the “hidden” one to a target, mix it by alpha, and leave with a reusable TSL masking template.
+
+Please consider supporting me over on Patreon: patreon.com/RobotBobby
 
 ![image](./masking-shot.png)
 
